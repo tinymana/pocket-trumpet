@@ -1,0 +1,51 @@
+.surface { position: relative; flex: 1; min-height: 0; display: flex; gap: 10px; padding: 0 max(10px, var(--sr)) max(8px, calc(var(--sb) * .7)) max(10px, var(--sl)); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.surface.lefty { flex-direction: row-reverse; }
+.hand { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+
+/* the lip bar and the wide pad: a matte plate set into a titanium bezel */
+.pad { position: relative; flex: 0 0 calc(var(--share) * 100%); min-height: 0; border-radius: 20px; overflow: hidden; margin: 4.5px; background: radial-gradient(130% 110% at 30% 0, #24272b 0, #15171a 55%, #0d0e10 100%); box-shadow: 0 0 0 1.5px #000, 0 0 0 3.5px #787d85, 0 0 0 4.5px #2a2d31, inset 0 2px 8px #000000b0; }
+.horn .pad { flex: 0 0 clamp(96px, 18.5%, 176px); border-radius: 30px; }
+.pad::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 #ffffff1f; pointer-events: none; z-index: 2; }
+.pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pad b { position: absolute; right: 16px; bottom: 6px; font-size: clamp(20px, 5vmin, 34px); font-stretch: 125%; font-weight: 700; letter-spacing: -.01em; color: #ffffff1c; pointer-events: none; transition: opacity .2s; }
+.lefty .pad b { right: auto; left: 16px; } .sounding .pad b { opacity: 0; }
+
+.valves { position: relative; flex: 1; min-height: 0; clip-path: inset(-60px -80px 0); }
+.valve { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.valve canvas { position: absolute; left: 0; top: 0; } .valve .plunger { will-change: transform; } .valve .glow { opacity: 0; will-change: opacity; }
+.valve span { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: 17px; color: #80858c; }
+.column .valve span { right: calc(100% + 12px); left: auto; top: 42%; bottom: auto; width: auto; font-size: 22px; }
+.valve::after { content: ''; position: absolute; left: 50%; top: 0; width: 9px; height: 9px; margin: -12px 0 0 -4.5px; border-radius: 50%; background: var(--champagne); box-shadow: 0 0 14px 3px #dcc08c88; opacity: 0; }
+.valve[data-want='1']::after { opacity: 1; } .valve[data-want='1'] span { color: var(--champagne); }
+.column .valve::after { left: 100%; top: 34%; margin: 0 0 0 12px; width: 12px; height: 12px; }
+.editing .valve { filter: drop-shadow(0 0 14px #ffb10555); } .editing .pad, .editing .slide { opacity: .3; pointer-events: none; }
+
+/* the slide: a chromed tube in its outer sleeve, with the finger ring from the third valve slide */
+.slide { position: relative; flex: 0 0 clamp(54px, 9%, 84px); margin: 4.5px 0; --at: 0%; }
+.slide .rail { position: absolute; left: 50%; top: 0; bottom: 0; width: 20px; margin-left: -10px; border-radius: 10px; background: linear-gradient(90deg, #26282b, #8d9299 28%, #e8eaed 40%, #8b9098 58%, #33363a); box-shadow: 0 0 0 1px #000, 0 2px 8px #000; }
+.slide .rail::after { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 1.5px; margin-left: -17px; background: var(--champagne); }
+.slide .knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; top: calc(50% - var(--at) * .78); }
+.slide .knob i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #0b0c0d 0 47%, transparent 48%), conic-gradient(from 210deg, #8d6b30, #f6e3b4 14%, #c9a560 26%, #7a5a26 44%, #e9cf97 60%, #a27d3c 76%, #f3deac 88%, #8d6b30); box-shadow: 0 3px 9px #000, inset 0 0 0 1px #0008; }
+.slide output { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; font-weight: 550; font-stretch: 85%; color: var(--amber); }
+
+.keys { flex: none; display: flex; gap: 7px; }
+.keys button { flex: 1; min-height: 44px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--ink-2); white-space: nowrap; touch-action: none; background: linear-gradient(180deg, #2c2f34, #1c1e21); box-shadow: inset 0 1px 0 #ffffff1f, inset 0 -1px 0 #000, 0 1px 2px #000; }
+.keys button.on { color: #1c1300; background: linear-gradient(180deg, #ffc648, #f5a400); }
+
+.readout { position: relative; flex: none; display: grid; grid-template-columns: minmax(84px, auto) 1fr minmax(84px, 128px); align-items: center; gap: 0 14px; height: 56px; padding: 0 8px; }
+.r-name { white-space: nowrap; } .r-note { font-size: 40px; line-height: 1; color: var(--ink-2); } .r-oct { font-size: 20px; color: var(--ink-3); margin-left: 2px; } .sounding .r-note { color: var(--ink); }
+.r-side { display: grid; font-size: 14px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; overflow: hidden; } .r-harm { color: var(--ink-3); }
+.r-tune { position: relative; height: 34px; overflow: hidden; background: linear-gradient(90deg, transparent calc(50% - .5px), #ffffff59 0 calc(50% + .5px), transparent 0) center 0/100% 14px no-repeat, repeating-linear-gradient(90deg, #ffffff30 0 1px, transparent 1px 10%) 0 6px/100% 8px no-repeat; }
+.r-needle { position: absolute; left: 0; top: 0; width: 100%; height: 15px; background: #5b6067; clip-path: inset(0 calc(50% - 1.5px)); }
+.r-cents { position: absolute; left: 0; right: 0; bottom: -1px; text-align: center; font-style: normal; font-size: 13px; color: var(--ink-2); }
+.r-air { position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #ffb10500, var(--amber)); }
+
+@media (max-height: 420px) { .readout { height: 44px; } .r-note { font-size: 32px; } .r-side { font-size: 13px; } .keys button { min-height: 38px; } }
+@media (max-width: 760px) and (orientation: landscape) { .keys button { font-size: 13.5px; padding: 0 2px; } .readout { gap: 0 10px; grid-template-columns: minmax(66px, auto) 1fr 84px; } }
+@media (max-width: 480px) { .keys { gap: 5px; } .keys button { font-size: 13.5px; font-stretch: 90%; } }
+/* flat on a table, upright: pad above, valves within reach below */
+@media (orientation: portrait) { .table, .table.lefty { flex-direction: column; } .table .pad { flex: 0 0 46%; } .readout { height: 54px; } }
+/* in the hands, upright: the horn points away, mouthpiece nearest you */
+.surface.column { flex-direction: column-reverse; gap: 8px; }
+.column .pad { flex: 0 0 clamp(120px, 25%, 230px); border-radius: 34px; }
+.column .slide { flex: 0 0 58px; margin: 0 10px; } .column .slide .rail { left: 0; right: 0; top: 50%; bottom: auto; width: auto; height: 20px; margin: -10px 0 0; background: linear-gradient(180deg, #26282b, #8d9299 28%, #e8eaed 40%, #8b9098 58%, #33363a); } .column .slide .rail::after { width: 1.5px; height: 34px; margin: 0; left: 50%; top: -7px; } .column .slide .knob { top: 50%; left: calc(50% + var(--at) * .84); }

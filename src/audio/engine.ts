@@ -38,12 +38,12 @@ export class Engine {
   private delay!: DelayNode; private delaySend!: GainNode; private fb!: GainNode; private delayTone!: BiquadFilterNode;
   private trumpetVol!: GainNode; private master!: GainNode; private limiter!: AudioWorkletNode;
   /** Everything the band, metronome and drones play into. */
-  bandBus!: GainNode; bandVerb!: GainNode; clickBus!: GainNode;
+  bandBus!: GainNode; bandVerb!: GainNode; clickBus!: GainNode; takeBus!: GainNode;
   readonly meters: Meters = { voice: { sounding: false, level: 0, peak: 0, effort: 0, midi: 58, reduction: 0 }, out: 0, limited: 1 };
   private starting: Promise<void> | null = null; private bankBuffer: ArrayBuffer | null = null;
   private spaces = new Map<Space, AudioBuffer>(); private space: Space | null = null;
   ready = false;
-  onstate: (() => void) | null = null;
+  onstate: (() => void) | null = null; onfail: ((message: string) => void) | null = null;
 
   /** Downloads the sound bank ahead of the first tap. */
   async preload(base: string) {
@@ -68,8 +68,13 @@ export class Engine {
   private async build(base: string, instrument: Instrument) {
     const c = this.ctx;
     await Promise.all([this.preload(base), c.audioWorklet.addModule(workletUrl)]);
-    this.voice = new AudioWorkletNode(c, 'pt-trumpet', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { bank: this.bankBuffer!.slice(0), instrument } });
-    this.voice.port.onmessage = (e) => { Object.assign(this.meters.voice, e.data); };
+    this.voice = new AudioWorkletNode(c, 'pt-trumpet', { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [1, 1], processorOptions: { bank: this.bankBuffer!.slice(0), instrument } });
+    // The first report proves the audio thread is alive. Without this check a failure there would be silent.
+    const alive = new Promise<void>((res, rej) => {
+      this.voice.port.onmessage = (e) => { res(); Object.assign(this.meters.voice, e.data); };
+      this.voice.onprocessorerror = () => { const err = new Error('The sound engine stopped. Reload the page to start it again.'); rej(err); this.onfail?.(err.message); };
+      setTimeout(() => (c.state === 'running' ? rej(new Error('The sound engine did not start. Reload the page and try again.')) : res()), 4000);
+    });
     this.limiter = new AudioWorkletNode(c, 'pt-limiter', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
     this.limiter.port.onmessage = (e) => { this.meters.out = Math.max(e.data[0], this.meters.out * 0.82); this.meters.limited = e.data[1]; };
     this.trumpetVol = c.createGain(); this.pan = c.createStereoPanner(); this.dry = c.createGain(); this.master = c.createGain();
@@ -78,14 +83,15 @@ export class Engine {
     this.delayTone = c.createBiquadFilter(); this.delayTone.type = 'lowpass'; this.delayTone.frequency.value = 2600;
     this.bandBus = c.createGain(); this.bandVerb = c.createGain(); this.bandVerb.gain.value = 0.16; this.clickBus = c.createGain();
     this.voice.connect(this.trumpetVol).connect(this.pan);
+    this.voice.connect(this.master, 1); // the valve thump goes straight out
     this.pan.connect(this.dry).connect(this.master);
     this.pan.connect(this.verbSend).connect(this.verb); this.verb.connect(this.verbReturn).connect(this.master);
     this.pan.connect(this.delaySend).connect(this.delay).connect(this.delayTone); this.delayTone.connect(this.fb).connect(this.delay); this.delayTone.connect(this.master); this.delayTone.connect(this.verbSend);
     this.bandBus.connect(this.master); this.bandBus.connect(this.bandVerb).connect(this.verb);
-    this.clickBus.connect(this.master);
+    this.takeBus = c.createGain(); this.takeBus.connect(this.master); this.clickBus.connect(this.master);
     this.master.connect(this.limiter).connect(c.destination);
     c.onstatechange = () => this.onstate?.();
-    this.ready = true;
+    await alive; this.ready = true;
   }
 
   // ----------------------------------------------------------------- playing
@@ -104,13 +110,15 @@ export class Engine {
     if (!this.ready) return;
     const t = this.ctx.currentTime, set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.02);
     this.post({ t: 'strip', eq: fx.eq, comp: fx.comp, drive: fx.drive, gain: 1 });
-    set(this.trumpetVol.gain, fx.volume ** 1.6 * 1.25); set(this.pan.pan, fx.pan);
+    set(this.trumpetVol.gain, fx.volume ** 1.6 * 1.15); set(this.pan.pan, fx.pan);
     if (fx.space !== 'dry' && fx.space !== this.space) { this.verb.buffer = this.impulse(fx.space); this.space = fx.space; }
     set(this.verbSend.gain, fx.space === 'dry' ? 0 : fx.reverb ** 1.5 * 0.9);
     set(this.bandVerb.gain, fx.space === 'dry' ? 0 : 0.14);
     set(this.delaySend.gain, fx.delay ** 1.4 * 0.7); set(this.fb.gain, Math.min(0.75, fx.feedback));
     set(this.delay.delayTime, Math.min(1.9, fx.delaySync && bpm ? (60 / bpm) * 0.75 : fx.delayTime));
   }
+
+  impulseFor(s: Exclude<Space, 'dry'>) { return this.impulse(s); }
 
   setMaster(v: number) { if (this.ready) this.master.gain.setTargetAtTime(v ** 1.6 * 1.1, this.ctx.currentTime, 0.02); }
   setBandLevel(v: number) { if (this.ready) this.bandBus.gain.setTargetAtTime(v ** 1.6, this.ctx.currentTime, 0.03); }
@@ -137,6 +145,8 @@ export class Engine {
   }
 
   // ----------------------------------------------------------------- recording taps
+
+  get verbIn(): AudioNode { return this.verb; }
 
   /** Taps: "mix" is exactly what goes to the speakers, "trumpet" the horn with its strip, "band" the band alone. */
   tap(what: 'mix' | 'trumpet' | 'band', channels: 1 | 2): AudioWorkletNode {

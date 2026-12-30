@@ -52,7 +52,7 @@ export class TrumpetVoice {
   vibDepth = 0; vibRate = 0; // cents, Hz (0 = instrument default)
   flutter = 0; growl = 0; shake = 0; // 0..1, 0..1, semitones
   plunger = 0; // 0 closed, 1 open
-  bend = 0; // cents
+  bend = 0; // cents, from the slide, a wiggling finger or a pitch wheel
   // --- setup
   private inst!: Instrument; tone: Tone = { ...DEFAULT_TONE };
   private table: Int8Array; private horn: Int8Array;
@@ -67,10 +67,10 @@ export class TrumpetVoice {
   private state: 'idle' | 'on' | 'choke' | 'release' | 'fall' | 'doit' = 'idle';
   private age = 0; private gestureT = 0; private gestureLen = 0.5; private chokeT = 0; private accent = 0; private pendingAccent = 0;
   private take: Take | null = null; private takePos = 0; private lastTake = -1;
-  private lifePos = 0; private vibPhase = 0; private vibDrift = 0; private flutPhase = 0; private shakePhase = 0;
+  private lifePos = 0; private vibPhase = 0; private vibDrift = 0; private bendNow = 0; private flutPhase = 0; private shakePhase = 0;
   private slurDip = 0; private slurFrom = 24; private valveDip = 0; private half = 0;
   private noisePos = 0; private noiseGain = 0; private noiseTo = 0; private noiseMix = 0;
-  private tongue = 0; private tongueHp = 0; private seed = 12345;
+  private tongue = 0; private tongueHp = 0; private tongueLp = 0; private seed = 12345;
   private click = 0; private clickPhase = 0; private clickF = 900; private clickDecay = 0.99;
   private dcX = 0; private dcY = 0;
   status: VoiceStatus = { sounding: false, level: 0, effort: 0, midi: 60, disturbed: 0 };
@@ -192,7 +192,8 @@ export class TrumpetVoice {
     this.lipNow += (this.lipSemis - this.lipNow) * (1 - Math.exp(-dt / Math.max(0.002, tone.slur * 0.55)));
 
     let midi = this.concertPitch();
-    let extraDb = 0, dark = 0, cents = this.bend;
+    this.bendNow += (this.bend - this.bendNow) * (1 - Math.exp(-dt / 0.009));
+    let extraDb = 0, dark = 0, cents = this.bendNow;
 
     // vibrato: the recorded player swings about 6 Hz, and the tone swells with the pitch
     const depth = this.vibDepth;
@@ -248,8 +249,9 @@ export class TrumpetVoice {
     this.midi = midi + cents / 100;
     const f = tone.a4 * 2 ** ((this.midi - 69) / 12);
     const disturb = Math.min(1, this.valveDip * 0.5 + this.slurDip);
-    const bendAway = Math.abs(this.bend) / 100;
-    extraDb += -6.5 * disturb - 9 * this.half - 2 * bendAway; dark += 0.32 * disturb + 0.75 * this.half + 0.12 * bendAway;
+    // small bends swell with the pitch, as a lip vibrato does; big ones fight the horn
+    const bendAway = Math.min(2.2, Math.max(0, Math.abs(this.bendNow) - 55) / 100); extraDb += clamp(this.bendNow, -55, 55) * 0.032; dark -= clamp(this.bendNow, -55, 55) * 0.001;
+    extraDb += -6.5 * disturb - 6.5 * this.half - 2 * bendAway; dark += 0.32 * disturb + 0.42 * this.half + 0.12 * bendAway;
 
     // roughness
     if (this.flutter > 0) {
@@ -257,9 +259,9 @@ export class TrumpetVoice {
       const w = Math.pow(0.5 - 0.5 * Math.cos(this.flutPhase * TAU), 1.6); extraDb -= 15 * this.flutter * (1 - w); dark += 0.35 * this.flutter * (1 - w);
     }
 
-    // level follows effort over about 30 dB, wide enough to phrase, narrow enough for a stage
+    // level follows effort over about 28 dB: wide enough to phrase, narrow enough for a phone or a stage
     const e = clamp(this.effort, 0, 1.2);
-    const levelDb = active ? -31 + 31 * Math.pow(clamp(this.env, 0, 1), 0.62) + this.accent * 3 * Math.exp(-this.age * 10) : -140;
+    const levelDb = active ? -28 + 28 * Math.pow(clamp(this.env, 0, 1), 0.56) + this.accent * 3 * Math.exp(-this.age * 10) : -140;
     const speaks = this.env < 0.05 ? (this.env - 0.05) * 500 : 0; // below this only air comes out
     const master = levelDb + extraDb + relDb + speaks + inst.gain - 12.5;
 
@@ -291,7 +293,7 @@ export class TrumpetVoice {
     // breath noise: rises with effort, and shows most when the tone is disturbed or barely speaking
     const airy = inst.air * tone.air;
     const subtone = this.env > 0.004 && this.state === 'on' ? lin(-52 + 24 * Math.min(1, this.env / 0.045)) * Math.max(0, 1 - this.env / 0.1) : 0;
-    this.noiseTo = active ? (lin(levelDb - 12.5 + relDb + inst.gain) * (1 + 3.5 * disturb + 5 * this.half) + subtone * 6) * airy * 1.25 : 0;
+    this.noiseTo = active ? (lin(levelDb - 12.5 + relDb + inst.gain) * (1 + 2.5 * disturb + 1.8 * this.half) + subtone * 6) * airy * 1.25 : 0;
     this.noiseMix = clamp(e * 1.2, 0, 1);
 
     this.status.level = Math.sqrt(sum); this.status.sounding = active && this.status.level > 0.0006; this.status.effort = e; this.status.midi = this.midi; this.status.disturbed = disturb;
@@ -337,7 +339,7 @@ export class TrumpetVoice {
       // tongue: a few milliseconds of high-passed air
       if (this.tongue > 0.002) {
         const dec = Math.exp(-1 / (this.sr * 0.0035)); const lv = 0.011 * this.tone.air * (0.4 + this.env);
-        for (let j = i; j < i + m; j++) { const w = this.rand() * 2 - 1; const hp = w - this.tongueHp; this.tongueHp += hp * 0.35; out[j] += hp * this.tongue * lv; this.tongue *= dec; }
+        for (let j = i; j < i + m; j++) { const w = this.rand() * 2 - 1; this.tongueLp += (w - this.tongueLp) * 0.55; const hp = this.tongueLp - this.tongueHp; this.tongueHp += hp * 0.2; out[j] += hp * this.tongue * lv; this.tongue *= dec; }
       }
       if (this.click > 0.002) {
         const lv = 0.0085 * this.tone.valveNoise, w = this.clickF / this.sr;

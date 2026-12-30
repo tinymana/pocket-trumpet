@@ -16,6 +16,8 @@ export type VoiceMessage =
   | { t: 'tone'; tone: Tone }
   | { t: 'strip'; eq: EqBand[]; comp: number; drive: number; gain: number }
   | { t: 'bank'; buffer: ArrayBuffer }
+  /** A low knock for the hand holding the phone. Kept off every recording and reverb. */
+  | { t: 'thump'; level: number }
   | { t: 'panic' };
 
 export interface VoiceReport { sounding: boolean; level: number; peak: number; effort: number; midi: number; reduction: number }

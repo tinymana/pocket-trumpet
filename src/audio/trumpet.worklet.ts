@@ -6,7 +6,7 @@ import { TrumpetVoice } from './voice';
 
 class TrumpetProcessor extends AudioWorkletProcessor {
   private voice: TrumpetVoice; private eq: Biquad[] = []; private comp = new Compressor(sampleRate);
-  private drive = 0; private gain = 1; private tick = 0; private peak = 0;
+  private drive = 0; private gain = 1; private tick = 0; private peak = 0; private knock = 0; private knockT = 0;
 
   constructor(o: any) {
     super(o);
@@ -29,6 +29,7 @@ class TrumpetProcessor extends AudioWorkletProcessor {
         this.eq.length = m.eq.length; m.eq.forEach((b, i) => this.eq[i].set(sampleRate, b));
         this.comp.amount = m.comp; this.drive = m.drive; this.gain = m.gain; break;
       case 'bank': { const old = this.voice; const next = new TrumpetVoice(parseBank(m.buffer, sampleRate), sampleRate, old.instrument); next.tone = old.tone; this.voice = next; break; }
+      case 'thump': this.knock = Math.max(this.knock * 0.3, m.level); this.knockT = 0; break;
       case 'panic': v.breath = 0; v.stop('release'); break;
     }
   }
@@ -41,6 +42,11 @@ class TrumpetProcessor extends AudioWorkletProcessor {
     let p = this.peak; const g = this.gain;
     for (let i = 0; i < out.length; i++) { out[i] *= g; const a = Math.abs(out[i]); if (a > p) p = a; }
     this.peak = p;
+    const feel = outputs[1]?.[0];
+    if (feel) {
+      if (this.knock > 0.001) for (let i = 0; i < feel.length; i++) { const t = this.knockT++ / sampleRate; feel[i] = this.knock * 0.5 * Math.sin(2 * Math.PI * (165 * t + 1.6 * (1 - Math.exp(-t * 90)))) * Math.min(1, t * 1500); this.knock *= 1 - 1 / (sampleRate * 0.013); }
+      else feel.fill(0);
+    }
     if (++this.tick >= 6) {
       const s = this.voice.status;
       this.port.postMessage({ sounding: s.sounding, level: s.level, peak: this.peak, effort: s.effort, midi: s.midi, reduction: this.comp.reduction });
@@ -80,6 +86,21 @@ class TapeProcessor extends AudioWorkletProcessor {
   }
 }
 
+/**
+ * Measures how hard someone is blowing at the microphone. Wind on a capsule is mostly rumble
+ * below 200 Hz, where a phone speaker makes almost no sound, so the horn does not trigger itself.
+ * Only a level leaves this processor. The microphone audio itself goes nowhere.
+ */
+class BreathProcessor extends AudioWorkletProcessor {
+  private a = 0; private b = 0; private hp = 0; private sum = 0; private n = 0;
+  process(inputs: Float32Array[][]) {
+    const x = inputs[0][0]; if (!x) return true; const k = 1 - Math.exp((-2 * Math.PI * 190) / sampleRate), h = 1 - Math.exp((-2 * Math.PI * 18) / sampleRate);
+    for (let i = 0; i < x.length; i++) { this.hp += (x[i] - this.hp) * h; this.a += (x[i] - this.hp - this.a) * k; this.b += (this.a - this.b) * k; this.sum += this.b * this.b; }
+    if (++this.n >= 3) { this.port.postMessage(Math.sqrt(this.sum / (this.n * x.length))); this.n = 0; this.sum = 0; } return true;
+  }
+}
+
+registerProcessor('pt-breath', BreathProcessor);
 registerProcessor('pt-trumpet', TrumpetProcessor);
 registerProcessor('pt-limiter', LimiterProcessor);
 registerProcessor('pt-tape', TapeProcessor);

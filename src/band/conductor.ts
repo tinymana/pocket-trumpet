@@ -29,7 +29,8 @@ export interface Where { state: 'stopped' | 'count' | 'playing' | 'ending'; bar:
 interface Slot { at: number; spb: number; bar: number; chorus: number; beats: number; chords: Bar; next: Bar; kind: Where['state'] }
 
 const PAN: Record<Part, number> = { piano: -0.28, bass: 0.04, drums: 0.12 };
-const TRIM: Record<Part, number> = { piano: 0.62, bass: 0.95, drums: 0.72 };
+/** Set by measuring each player's loudness in every style, so the default mix sits under the horn. */
+const TRIM: Record<Part, number> = { piano: 0.74, bass: 0.72, drums: 1.05 };
 
 export function swingTime(t: number, swing: number, unit: 8 | 16): number {
   const s = swing / 100, b = Math.floor(t + 1e-6), f = t - b; const w = (x: number) => (x < 0.5 ? x * 2 * s : s + (x - 0.5) * 2 * (1 - s));
@@ -49,6 +50,10 @@ export class Conductor {
   private lastBass: Playing | null = null; private openHat: Playing | null = null; private resolved: Bar[] = [];
   private onsets: number[] = []; private loud = 0.5; private lastHeard = -1;
   private listeners = new Set<() => void>();
+  /** Audio time of the first count-in beat. */
+  startedAt = 0;
+  /** True while a lesson, not the jam screen, is using the band. */
+  guest = false;
   get playing() { return this.running; }
   subscribe(f: () => void) { this.listeners.add(f); return () => { this.listeners.delete(f); }; }
   private tell() { this.listeners.forEach((f) => f()); }
@@ -77,7 +82,7 @@ export class Conductor {
     if (!was || was.bars !== s.bars || was.difficulty !== s.difficulty) this.resolved = s.bars;
     const anySolo = s.solo.piano || s.solo.bass || s.solo.drums;
     for (const p of ['piano', 'bass', 'drums'] as Part[]) {
-      const on = !s.mute[p] && (!anySolo || s.solo[p]); this.gains[p]?.gain.setTargetAtTime(on ? s.level[p] ** 1.6 * TRIM[p] * 1.5 : 0, engine.ctx.currentTime, 0.02);
+      const on = !s.mute[p] && (!anySolo || s.solo[p]); this.gains[p]?.gain.setTargetAtTime(on ? s.level[p] ** 1.6 * TRIM[p] * 1.5 * (style.lofi ? 1.45 : 1) * (p === 'drums' && style.time !== 'groove' && style.time !== 'shuffle' ? 1.55 : 1) : 0, engine.ctx.currentTime, 0.02);
       this.tone[p]?.frequency.setTargetAtTime(style.lofi ? (p === 'drums' ? 5200 : p === 'piano' ? 2600 : 1600) : p === 'bass' ? 5200 : 18000, engine.ctx.currentTime, 0.05);
     }
   }
@@ -85,7 +90,7 @@ export class Conductor {
   start() {
     this.stop(true); const s = this.settings; const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0; this.rng = makeRng(seed); this.band = makeBand(this.style);
     this.index = 0; this.countLeft = s.countIn; this.slots = []; this.running = true; this.ended = false; this.onsets = []; this.loud = 0.5; this.lastHeard = -1;
-    this.nextAt = engine.ctx.currentTime + 0.12; this.tick(); this.timer = window.setInterval(() => this.tick(), 30); this.tell();
+    this.nextAt = this.startedAt = engine.ctx.currentTime + 0.12; this.tick(); this.timer = window.setInterval(() => this.tick(), 30); this.tell();
   }
 
   stop(silent = false) {

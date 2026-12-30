@@ -19,7 +19,9 @@ export function parseBank(buf: ArrayBuffer, sampleRate: number): SoundBank {
   const u8 = new Uint8Array(buf);
   if (String.fromCharCode(...u8.subarray(0, 4)) !== 'PTBK') throw new Error('This file is not a Pocket Trumpet sound bank.');
   const len = new DataView(buf).getUint32(4, true);
-  const h = JSON.parse(new TextDecoder().decode(u8.subarray(8, 8 + len)));
+  // The header is plain ASCII. TextDecoder does not exist on the audio thread.
+  let text = ''; for (let i = 8; i < 8 + len; i += 4096) text += String.fromCharCode(...u8.subarray(i, Math.min(8 + len, i + 4096)));
+  const h = JSON.parse(text);
   if (h.version !== 1) throw new Error(`This sound bank is version ${h.version}. This app reads version 1.`);
   const base = 8 + len;
   const i8 = (off: number, n: number) => new Int8Array(buf, base + off, n);
