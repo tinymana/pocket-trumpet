@@ -51,7 +51,7 @@ export function Surface({ target = null, readout = true, editing = false, fit, c
       units.forEach((u, i) => { const art = paintValve(r, depth, i + 1, dpr, column); travel = art.travel; art.plunger.className = 'plunger'; art.glow.className = 'glow'; art.front.className = 'front'; art.back.className = 'back'; const num = u.querySelector('span')!; u.replaceChildren(art.back, art.plunger, art.front, art.glow, num); u.style.width = art.w + 'px'; u.style.height = art.h + 'px'; });
       look.w = pr.width; look.h = pr.height; look.dpr = dpr; size(live, pr.width, pr.height, dpr); sig = ''; ready = true; place();
     };
-    const ro = new ResizeObserver(layout); ro.observe(pad); ro.observe(area); void document.fonts?.load('600 20px "Saira Variable"').then(() => { sig = ''; });
+    const ro = new ResizeObserver(layout); ro.observe(pad); ro.observe(area); document.fonts?.load('600 20px "Saira Variable"').then(() => { sig = ''; }, () => { /* system font until it arrives */ });
 
     // ------------------------------------------------------------ touch
     interface Hold { kind: 'air' | 'valve' | 'drag' | 'slide'; i: number; x: number; y: number; t: number; vy: number; py: number; pt: number; wig?: Wiggle }

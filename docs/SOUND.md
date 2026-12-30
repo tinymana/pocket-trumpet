@@ -2,7 +2,7 @@
 
 ## The trumpet
 
-The voice is built from 124 recordings of one trumpet player in the VSCO 2 Community Edition (public domain, CC0): long notes, notes with vibrato, short notes at three dynamics, straight mute and Harmon mute.
+The voice is built from 140 recordings of one trumpet player in the VSCO 2 Community Edition (public domain, CC0): long notes, notes with vibrato, short notes at three dynamics, straight mute and Harmon mute.
 
 The app does not play those files back. A script measures each one and keeps:
 
