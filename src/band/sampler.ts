@@ -1,4 +1,6 @@
 /** Loads a .ptpack and plays it. Decoding quirks between browsers are evened out by finding the real start of each sound. */
+import { soundFile } from '../audio/files';
+
 interface Item { k: string; m?: number; v: number; at: number; n: number; on: number; rms: number }
 interface Loaded extends Item { buf: AudioBuffer; start: number }
 export interface Credit { text: string; license: string; url: string }
@@ -9,8 +11,7 @@ export function loadPack(ctx: BaseAudioContext, base: string, name: string) {
   let p = files.get(name);
   if (!p) {
     p = (async () => {
-      const r = await fetch(`${base}sound/band/${name}.ptpack`); if (!r.ok) throw new Error(`The ${name} sounds could not be loaded. Check your connection and try again.`);
-      const buf = await r.arrayBuffer(); const len = new DataView(buf).getUint32(4, true); const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, len)));
+      const buf = await soundFile(`${base}sound/band/${name}.ptpack`, 'The band’s sounds could not be loaded. Check your connection and try again.'); const len = new DataView(buf).getUint32(4, true); const h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, len)));
       const items = await Promise.all((h.items as Item[]).map(async (it) => {
         const b = await ctx.decodeAudioData(buf.slice(8 + len + it.at, 8 + len + it.at + it.n)); const d = b.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
         let i = 0; while (i < d.length && Math.abs(d[i]) < pk * 0.05) i++;

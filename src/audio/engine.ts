@@ -11,6 +11,7 @@
  */
 import type { Instrument } from '../trumpet/instruments';
 import type { EqBand } from './dsp';
+import { soundFile } from './files';
 import type { Ending, VoiceMessage, VoiceReport } from './protocol';
 import type { Tone } from './voice';
 import workletUrl from './trumpet.worklet.ts?worker&url';
@@ -47,11 +48,7 @@ export class Engine {
 
   /** Downloads the sound bank ahead of the first tap. */
   async preload(base: string) {
-    if (!this.bankBuffer) {
-      const r = await fetch(base + 'sound/trumpet.ptbank');
-      if (!r.ok) throw new Error('The trumpet sound could not be loaded. Check your connection and reload.');
-      this.bankBuffer = await r.arrayBuffer();
-    }
+    this.bankBuffer ??= await soundFile(base + 'sound/trumpet.ptbank', 'The trumpet sound could not be loaded. Check your connection and reload.');
   }
 
   /** Must be called from a tap or key press the first time: browsers keep audio off until then. */
