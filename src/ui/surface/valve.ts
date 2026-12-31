@@ -30,8 +30,8 @@ function pearl(size: number, seed: number): HTMLCanvasElement {
 
 export interface ValveArt { w: number; h: number; travel: number; back: HTMLCanvasElement; plunger: HTMLCanvasElement; front: HTMLCanvasElement; glow: HTMLCanvasElement }
 
-/** r = casing radius in CSS pixels, depth = how much casing shows below the rim. solid = a short finished cylinder instead of one that runs down into the dark. */
-export function paintValve(r: number, depth: number, seed: number, dpr: number, solid = false): ValveArt {
+/** r = casing radius in CSS pixels, depth = how much casing shows below the rim. solid = a short finished cylinder instead of one that runs down into the dark. mark = a key name engraved in the pearl. */
+export function paintValve(r: number, depth: number, seed: number, dpr: number, solid = false, mark = ''): ValveArt {
   const rb = r * 0.86, lift = r * 0.78, capH = r * 0.2, pad = 8; const w = Math.ceil((r + pad) * 2); const rimY = pad + rb * E + capH + lift; const h = Math.ceil(rimY + r * E + depth); const cx = w / 2; const travel = lift - r * 0.1;
   const make = (draw: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; const g = c.getContext('2d')!; g.scale(dpr, dpr); draw(g); return c; };
   const hole = r * 0.8;
@@ -61,7 +61,8 @@ export function paintValve(r: number, depth: number, seed: number, dpr: number, 
     g.save(); ell(g, cx, y, rp); g.clip(); const n = pearl(Math.max(64, Math.round(rp * 2 * Math.min(2, dpr))), seed); g.drawImage(n, cx - rp, y - rp * E, rp * 2, rp * 2 * E);
     // the inlay is slightly dished: dark near edge, bright far side, one soft window of light
     const dish = g.createLinearGradient(0, y - rp * E, 0, y + rp * E); dish.addColorStop(0, '#0000004d'); dish.addColorStop(0.35, '#0000'); dish.addColorStop(1, '#ffffff66'); g.fillStyle = dish; g.fillRect(0, 0, w, h);
-    g.translate(cx - rp * 0.22, y - rp * E * 0.28); g.scale(1, E * 0.8); const hl = g.createRadialGradient(0, 0, 0, 0, 0, rp * 0.58); hl.addColorStop(0, '#fffffff2'); hl.addColorStop(0.3, '#ffffff8c'); hl.addColorStop(1, '#fff0'); g.fillStyle = hl; g.beginPath(); g.arc(0, 0, rp * 0.58, 0, 7); g.fill(); g.restore();
+    if (mark) { g.save(); g.translate(cx, y); g.scale(1, E * 1.3); g.font = `650 ${rp * (mark.length > 1 ? 0.7 : 1.02)}px "Saira Variable"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffffd9'; g.fillText(mark, 0, rp * 0.09 + 2.2); g.fillStyle = '#23262c'; g.fillText(mark, 0, rp * 0.09); g.restore(); }
+    g.translate(cx - rp * 0.22, y - rp * E * 0.28); g.scale(1, E * 0.8); const hl = g.createRadialGradient(0, 0, 0, 0, 0, rp * 0.58); hl.addColorStop(0, mark ? '#ffffff66' : '#fffffff2'); hl.addColorStop(0.3, mark ? '#ffffff40' : '#ffffff8c'); hl.addColorStop(1, '#fff0'); g.fillStyle = hl; g.beginPath(); g.arc(0, 0, rp * 0.58, 0, 7); g.fill(); g.restore();
   });
   const glow = make((g) => { g.lineWidth = r * 0.09; g.strokeStyle = '#ffb105'; g.shadowColor = '#ffb105'; g.shadowBlur = r * 0.3 * dpr; ell(g, cx, rimY, r * 0.89, 0, Math.PI); g.stroke(); });
   return { w, h, travel, back, plunger, front, glow };

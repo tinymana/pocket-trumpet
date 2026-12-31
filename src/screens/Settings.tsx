@@ -5,6 +5,8 @@ import { settings, SPOTS, useSettings, type BreathSource, type TiltUse } from '.
 import { Fader, Seg, Toggle, toast } from '../ui/controls';
 import { Icon } from '../ui/icons';
 import { nav } from '../ui/nav';
+import { useHasKeys } from '../input/keys';
+import { KeyMapSheet } from '../ui/KeyMap';
 
 export const CREDITS = [
   ['Trumpet and French horn', 'VSCO 2 Community Edition, Versilian Studios', 'CC0', 'https://github.com/sgossner/VSCO-2-CE'], ['Drums and percussion', 'Virtuosity Drums, Versilian Studios and Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/virtuosity_drums'], ['Brushes', 'Swirly Drums, Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.swirly-drums'], ['Upright bass', 'Meatbass, Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.meatbass'], ['Electric bass', 'Growlybass, Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.growlybass'],
@@ -25,7 +27,7 @@ function Breath() {
 }
 
 export function SettingsScreen() {
-  const s = useSettings((x) => x); const [sure, setSure] = useState(false); const file = useRef<HTMLInputElement>(null); const [ms, setMs] = useState(0); useEffect(() => { const t = setInterval(() => setMs(Math.round(engine.latency * 1000)), 700); return () => clearInterval(t); }, []);
+  const s = useSettings((x) => x), hasKeys = useHasKeys(); const [map, setMap] = useState(false); const [sure, setSure] = useState(false); const file = useRef<HTMLInputElement>(null); const [ms, setMs] = useState(0); useEffect(() => { const t = setInterval(() => setMs(Math.round(engine.latency * 1000)), 700); return () => clearInterval(t); }, []);
   const tilt = async (t: TiltUse) => { if (t !== 'off' && !(await startTilt())) { toast('This device isn’t sharing its motion sensor with the browser.'); return; } if (t === 'off') stopTilt(); settings.set({ tilt: t }); };
   const bank = async (f?: File) => { if (!f) return; try { const b = await f.arrayBuffer(); const { parseBank } = await import('../audio/bank'); const p = parseBank(b, 48000); engine.loadBank(b); toast(`Now playing ${p.name}`); } catch (e) { toast(e instanceof Error ? e.message : 'That file could not be read.'); } };
   return <div className="screen"><div className="bar"><button className="icon" aria-label="Back" onClick={() => nav.back()}><Icon name="back" /></button><h1>Settings</h1></div><div className="scroll"><div className="wrap two">
@@ -36,7 +38,7 @@ export function SettingsScreen() {
     <section className="group"><h2>Tilt</h2><Seg label="Tilt controls" value={s.tilt} onChange={tilt} options={[{ id: 'off', name: 'Off' }, { id: 'vibrato', name: 'Vibrato' }, { id: 'volume', name: 'Volume' }, { id: 'bend', name: 'Pitch' }, { id: 'plunger', name: 'Plunger' }]} />{s.tilt !== 'off' && <><Fader label="Amount" value={s.tiltAmount} onChange={(tiltAmount) => settings.set({ tiltAmount })} /><button className="btn" onClick={levelTilt}>Set this angle as neutral</button></>}</section>
     <section className="group"><h2>Layout</h2><Toggle label="Left-handed" value={s.lefty} onChange={(lefty) => settings.set({ lefty })} /><button className="btn quiet" onClick={() => settings.set({ valves: SPOTS, valveSize: 1, padShare: 0.46 })}>Reset valve layout</button><p className="note">On iPad, turn off Four & Five Finger Gestures in the iPad’s Multitasking settings so a handful of fingers never leaves the app.</p></section>
     <section className="group"><h2>Sound library</h2><p className="note">The built-in trumpet comes from 140 recordings of one player. You can load another bank made with the tools in the project’s repository.</p><input ref={file} type="file" accept=".ptbank" hidden onChange={(e) => void bank(e.target.files?.[0])} /><button className="btn" onClick={() => file.current?.click()}>Load a sound bank</button></section>
-    <section className="group"><h2>Computer keyboard</h2><dl className="keysdl"><dt>J K L</dt><dd>Valves 1, 2, 3</dd><dt>A S D F G H</dt><dd>Blow, low to high harmonic</dd><dt>Up, Down</dt><dd>Louder, softer while you hold</dd><dt>Space</dt><dd>Tongue</dd><dt>Left</dt><dd>Fall</dd><dt>Shift, V, B, N</dt><dd>Half valve, shake, flutter, growl</dd><dt>M</dt><dd>Open the plunger</dd></dl></section>
+    <section className="group"><h2>Computer keyboard</h2><p className="note">Left hand for the lips and air, right hand for the valves and slide. Works with a laptop, a desktop or a keyboard paired to a tablet.</p><button className="btn" onClick={() => setMap(true)}>See the keys</button>{hasKeys && <Toggle label="Key names on the instrument" value={s.showKeys} onChange={(showKeys) => settings.set({ showKeys })} />}</section>
     <section className="group"><h2>Credits</h2><div className="list">{CREDITS.map(([what, who, lic, url]) => <a key={what} className="credit" href={url} target="_blank" rel="noreferrer"><span>{what}</span><small>{who}, {lic}</small></a>)}</div>{sure ? <div className="row"><button className="btn" onClick={() => { settings.reset(); setSure(false); toast('Settings are back to their defaults.'); }}>Reset everything here</button><button className="btn quiet" onClick={() => setSure(false)}>Keep my settings</button></div> : <button className="btn quiet" onClick={() => setSure(true)}>Reset all settings</button>}</section>
-  </div></div></div>;
+  </div></div>{map && <KeyMapSheet onClose={() => setMap(false)} />}</div>;
 }

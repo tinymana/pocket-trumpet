@@ -32,6 +32,15 @@
 .keys button { flex: 1; min-height: 44px; border-radius: 10px; font-size: 15px; font-weight: 500; color: var(--ink-2); white-space: nowrap; touch-action: none; background: linear-gradient(180deg, #2c2f34, #1c1e21); box-shadow: inset 0 1px 0 #ffffff1f, inset 0 -1px 0 #000, 0 1px 2px #000; }
 .keys button.on { color: #1c1300; background: linear-gradient(180deg, #ffc648, #f5a400); }
 
+/* computer keys, printed on the instrument */
+kbd { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 .45em; border-radius: .4em; font: inherit; font-weight: 600; font-size: 12.5px; line-height: 1; color: #f0f1f3; background: linear-gradient(180deg, #3b3f45, #202327); box-shadow: inset 0 1px 0 #ffffff2b, 0 1.5px 0 #000; }
+.on > kbd, kbd.on { color: #1c1300; background: linear-gradient(180deg, #ffc648, #f5a400); }
+.keyhint { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 20px; padding: 4px 0 2px; font-size: 14px; color: var(--ink-2); } .keyhint span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.keys kbd { margin-right: 8px; }
+.slide kbd { position: absolute; left: 50%; transform: translateX(-50%); z-index: 1; font-size: 14px; } .slide .hi { top: 8px; } .slide .lo { bottom: 8px; }
+.column .slide kbd { top: 50%; bottom: auto; transform: translateY(-50%); } .column .slide .hi { left: auto; right: 8px; } .column .slide .lo { left: 8px; }
+@media (max-height: 520px) { .keyhint { display: none; } }
+
 .readout { position: relative; flex: none; display: grid; grid-template-columns: minmax(84px, auto) 1fr minmax(84px, 128px); align-items: center; gap: 0 14px; height: 56px; padding: 0 8px; }
 .r-name { white-space: nowrap; } .r-note { font-size: 40px; line-height: 1; color: var(--ink-2); } .r-oct { font-size: 20px; color: var(--ink-3); margin-left: 2px; } .sounding .r-note { color: var(--ink); }
 .r-side { display: grid; font-size: 14px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; overflow: hidden; } .r-harm { color: var(--ink-3); }

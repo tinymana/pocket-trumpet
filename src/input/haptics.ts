@@ -17,7 +17,12 @@ const native = () => (globalThis as any).Capacitor?.isNativePlatform?.() ? (glob
 export const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator && !/iPhone|iPad|iPod/.test(navigator.userAgent);
 export const feelKind = (): 'native' | 'motor' | 'thump' => (native() ? 'native' : canVibrate ? 'motor' : 'thump');
 
+/** Keys and mice have a feel of their own, so the knock is only for hands on the glass. */
+let onGlass = true;
+export const handsOnGlass = (yes: boolean) => { onGlass = yes; };
+
 export function feel(f: Feel) {
+  if (!onGlass) return;
   const s = settings.get(); if (!s.haptics || s.feel <= 0) return; const n = native();
   if (n) { void n.impact({ style: STYLE[f] }).catch(() => {}); return; }
   if (canVibrate) navigator.vibrate(Math.max(3, Math.round(MS[f] * (0.6 + 0.8 * s.feel))));

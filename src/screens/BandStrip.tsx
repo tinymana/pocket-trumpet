@@ -26,6 +26,9 @@ export function BandStrip({ start, locked }: { start?: () => Promise<void>; lock
     raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf);
   }, []);
   const go = async () => { if (playing) { conductor.stop(); return; } setBusy(true); try { await (start ?? (() => startBand()))(); } catch (e) { toast(e instanceof Error ? e.message : 'The band could not start.'); } setBusy(false); };
-  return <div className="strip" ref={ref}>{!locked && <button className={`btn ${playing ? '' : 'go'}`} onClick={go} disabled={busy} aria-label={playing ? 'Stop the band' : 'Start the band'}><Icon name={playing ? 'stop' : 'play'} /></button>}
+  // Enter does the same as the button, so hands on a keyboard never have to leave it
+  const goRef = useRef(go); goRef.current = go; const lockRef = useRef(false); lockRef.current = !!locked || busy;
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.code !== 'Enter' || e.repeat || lockRef.current || document.querySelector('.sheet') || /^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? '')) return; e.preventDefault(); void goRef.current(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  return <div className="strip" ref={ref}>{!locked && <button className={`btn ${playing ? '' : 'go'}`} onClick={go} disabled={busy} aria-label={playing ? 'Stop the band' : 'Start the band'} aria-keyshortcuts="Enter"><Icon name={playing ? 'stop' : 'play'} /></button>}
     {state === 'count' ? <div className="cells"><b className="count wide">1</b></div> : <div className="cells">{bars.map((b, i) => <div className="cell" key={i}><span>{b ? b.map((c, j) => <b key={j}>{shown(c)}</b>) : null}</span><i /></div>)}</div>}</div>;
 }

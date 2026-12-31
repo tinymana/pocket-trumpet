@@ -14,6 +14,8 @@ export interface PadLook {
   labelFar: boolean;
   /** For improvising: 2 = chord tone to aim for, 1 = fits, 0 = passing. */
   fit: number[] | null;
+  /** Computer key for each lane, or nothing on a touch screen. */
+  keys: string[] | null;
 }
 export interface PadLive { lane: number; breath: number; blowing: boolean; level: number; x: number; y: number; bent: number; wobble: number }
 
@@ -36,6 +38,12 @@ function box(g: CanvasRenderingContext2D, p: PadLook, l0: number, l1: number, b0
 }
 function ramp(g: CanvasRenderingContext2D, p: PadLook, b0: number, b1: number, c0: string, c1: string) { const a = lanePoint(0, b0, p), b = lanePoint(0, b1, p); const l = p.across ? g.createLinearGradient(0, a.y, 0, b.y) : g.createLinearGradient(a.x, 0, b.x, 0); l.addColorStop(0, c0); l.addColorStop(1, c1); return l; }
 
+function keycap(g: CanvasRenderingContext2D, p: PadLook, lane: number, name: string, step: number) {
+  const s = Math.max(17, Math.min(30, step * 0.62)), at = lanePoint(lane, 0, p), left = p.loudLeft !== p.labelFar, x = p.across ? at.x - s / 2 : left ? 11 : p.w - 11 - s, y = p.across ? (p.labelFar ? p.h - 12 - s : 12) : at.y - s / 2;
+  const f = g.createLinearGradient(0, y, 0, y + s); f.addColorStop(0, '#3b3f45'); f.addColorStop(1, '#202327'); g.fillStyle = '#000'; g.beginPath(); g.roundRect(x, y + 1.5, s, s, s * 0.22); g.fill(); g.fillStyle = f; g.beginPath(); g.roundRect(x, y, s, s, s * 0.22); g.fill(); g.strokeStyle = '#ffffff2b'; g.lineWidth = 1; g.beginPath(); g.moveTo(x + s * 0.22, y + 0.5); g.lineTo(x + s * 0.78, y + 0.5); g.stroke();
+  g.font = `600 ${s * 0.56}px "Saira Variable"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = p.target === lane ? '#ffb105' : '#f0f1f3'; g.fillText(name, x + s / 2, y + s * 0.54);
+}
+
 export function paintStill(c: HTMLCanvasElement, p: PadLook) {
   const g = size(c, p.w, p.h, p.dpr), n = p.lanes.length, step = laneSize(p, n);
   // fine turning marks, like the face of a machined dial
@@ -44,6 +52,7 @@ export function paintStill(c: HTMLCanvasElement, p: PadLook) {
     if (i) { const a = lanePoint(i - 0.5, 0, p); g.fillStyle = '#00000090'; if (p.across) g.fillRect(a.x, 0, 1, p.h); else g.fillRect(0, a.y, p.w, 1); g.fillStyle = '#ffffff14'; if (p.across) g.fillRect(a.x + 1, 0, 1, p.h); else g.fillRect(0, a.y + 1, p.w, 1); }
     if (p.target === i) { g.fillStyle = ramp(g, p, 0, 1, '#dcc08c66', '#dcc08c1f'); box(g, p, i + 0.03, i + 0.97, 0, 1); }
     const fit = p.fit?.[i]; if (fit === 2) { g.fillStyle = '#ffb105'; const k = 4 / (p.across ? p.h : p.w); box(g, p, i + 0.12, i + 0.88, 0, k); }
+    if (p.keys?.[i]) keycap(g, p, i, p.keys[i], step);
     if (!p.names) continue;
     const m = p.view === 'written' ? p.lanes[i] : p.lanes[i] + p.transposition, f = Math.min(p.w > 260 && !p.across ? 24 : 20, step * (p.across ? 0.4 : 0.52)), name = pcName(m);
     g.font = `600 ${f}px "Saira Variable"`; const nw = g.measureText(name).width, sub = Math.max(10, f * 0.56), oct = sub * 0.72, at = lanePoint(i, 0, p); g.textBaseline = 'middle'; g.textAlign = 'left';

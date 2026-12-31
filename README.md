@@ -29,7 +29,21 @@ Every push to `main` runs the tests and builds. To publish, open the repository'
 | Valves | Real B♭ trumpet fingering |
 | Slide | Bends the note, clicks at each half step, springs back |
 
-On a computer: `J K L` are the valves, `A S D F G H` blow the harmonics, arrows change volume, space tongues.
+### On a computer keyboard, with both hands
+
+| Hand | Keys | What they do |
+| --- | --- | --- |
+| Left | `A S D F G`, then `W` | Lips and air: hold to blow, low to high. Overlap two to slur. `E R T 5` carry on upward in the higher registers |
+| Right | `J K L` | Valves 1, 2, 3 |
+| Right little finger | `;` | Vibrato |
+| | `/` and `P` | Slide: bend down, bend up. Springs back |
+| | `'` and `[` | Fall, doit |
+| Thumbs | `Space`, `C` | Tongue, softer |
+| Either | `Shift` | Louder |
+| | `V B N`, `X`, `M` | Shake, flutter, growl, half valve (Mid and Pro), wah (plunger trumpet) |
+| | Up, Down, `Enter` | Usual loudness, start or stop the band |
+
+The keys are printed on the instrument when a keyboard is present, and the keyboard button on the playing screen shows the whole map. Left-handed mode swaps the hands. The code is in `src/input/keys.ts`; keys are matched by position, so the hands stay put on any language layout.
 
 ## How it is put together
 

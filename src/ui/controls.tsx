@@ -12,10 +12,10 @@ export function Seg<T extends string | number>({ value, options, onChange, label
 export function Toggle({ label, value, onChange, note }: { label: string; value: boolean; onChange: (v: boolean) => void; note?: string }) {
   return <button type="button" className="toggle" role="switch" aria-checked={value} onClick={() => onChange(!value)}><span>{label}{note && <small>{note}</small>}</span><i /></button>;
 }
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }; addEventListener('keydown', k, true); ref.current?.focus(); return () => removeEventListener('keydown', k, true); }, []);
-  return <><div className="veil" onPointerDown={onClose} /><div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} style={{ outline: 'none' }}><div className="bar"><h1>{title}</h1><button className="icon" aria-label="Close" onClick={onClose}><Icon name="close" /></button></div><div className="scroll"><div className="wrap">{children}</div></div></div></>;
+  return <><div className="veil" onPointerDown={onClose} /><div className={`sheet${wide ? ' broad' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} style={{ outline: 'none' }}><div className="bar"><h1>{title}</h1><button className="icon" aria-label="Close" onClick={onClose}><Icon name="close" /></button></div><div className="scroll"><div className="wrap">{children}</div></div></div></>;
 }
 
 let push: ((s: string) => void) | null = null;

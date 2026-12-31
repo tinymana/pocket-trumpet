@@ -6,6 +6,7 @@ import { PROGRESSIONS, progressionBars } from '../band/progressions';
 import { bandSettings } from '../band/session';
 import { styleById } from '../band/styles';
 import { BASE } from '../audio/boot';
+import { keyName, LIP_KEY, useKeyLabels, VALVE_KEY, withKeys } from '../input/keys';
 import { demo } from '../learn/demo';
 import type { Card, Goal } from '../learn/lessons';
 import { displayMidi, noteName, pcName } from '../music/notes';
@@ -24,7 +25,8 @@ const targetOf = (w: number | null | undefined): Target | null => { if (w == nul
 
 /** Walks through cards. Lessons and practice both run in it. */
 export function Exercise({ title, cards, onDone, doneText = 'Nice work' }: { title: string; cards: Card[]; onDone?: () => void; doneText?: string }) {
-  const [i, setI] = useState(0); const [ok, setOk] = useState(false); const [finished, setFinished] = useState(false); const card = cards[i];
+  const [i, setI] = useState(0); const [ok, setOk] = useState(false); const [finished, setFinished] = useState(false); const labels = useKeyLabels();
+  const card = useMemo(() => { const c = cards[i]; return labels && 'keys' in c && c.keys ? { ...c, text: withKeys(c.keys) } : c; }, [cards, i, labels]);
   useEffect(() => { stayAwake(true); void ensureAudio(); return () => { stayAwake(false); demo.stop(); if (conductor.playing) conductor.stop(); conductor.guest = false; }; }, []);
   const pass = useCallback(() => setOk(true), []);
   const next = () => { demo.stop(); player.stop(); setOk(false); if (i + 1 < cards.length) setI(i + 1); else { setFinished(true); onDone?.(); } };
@@ -33,6 +35,9 @@ export function Exercise({ title, cards, onDone, doneText = 'Nice work' }: { tit
   return <div className="screen stage exercise"><div className="bar stagebar"><button className="icon" aria-label="Back" onClick={() => nav.back()}><Icon name="back" /></button><h1>{title}</h1>{cards.length > 1 && <span className="faint num">{i + 1} of {cards.length}</span>}<button className={`btn ${ok || card.kind === 'talk' ? 'go' : 'quiet'}`} onClick={next}>{ok || card.kind === 'talk' ? (i + 1 < cards.length ? 'Next' : 'Finish') : 'Skip'}</button></div>
     <C key={i} card={card} pass={pass} ok={ok} /></div>;
 }
+
+/** Keys for a note, lips first: "S with J and K". */
+const keysFor = (w: { fingering: number; harmonic: number }) => { const v = VALVE_KEY.filter((_, i) => (w.fingering >> i) & 1).map(keyName); return `${keyName(LIP_KEY[w.harmonic])}${v.length ? ' with ' + v.join(' and ').replace(' and ', v.length > 2 ? ', ' : ' and ') : ', no valves'}`; };
 
 function Brief({ title, text, children, good }: { title: string; text: string; children?: React.ReactNode; good?: boolean }) { return <div className={`brief${good ? ' good' : ''}`}><div className="say"><h2>{good && <Icon name="check" />}{title}</h2><p>{text}</p></div>{children}</div>; }
 
@@ -59,14 +64,14 @@ function GoalCard({ card, pass, ok }: { card: Extract<Card, { kind: 'goal' }>; p
 function useHelp(help: 'all' | 'read' | 'ear' | undefined) { const [h, set] = useState(help ?? 'all'); return [h, set] as const; }
 
 function NotesCard({ card, pass, ok }: { card: Extract<Card, { kind: 'notes' }>; pass: () => void; ok: boolean }) {
-  const [at, setAt] = useState(0); const [msg, setMsg] = useState(''); const [playing, setPlaying] = useState(-1); const [help, setHelp] = useHelp(card.help); const pos = useRef(0); const misses = useRef(0); const { notes } = card; useSettings((s) => s.view);
+  const [at, setAt] = useState(0); const [msg, setMsg] = useState(''); const [playing, setPlaying] = useState(-1); const [help, setHelp] = useHelp(card.help); const labels = useKeyLabels(); const pos = useRef(0); const misses = useRef(0); const { notes } = card; useSettings((s) => s.view);
   const skip = (k: number) => { while (k < notes.length && notes[k].written === null) k++; return k; };
   const restart = () => { pos.current = skip(0); setAt(pos.current); setMsg(''); misses.current = 0; };
   useEffect(() => { restart(); return player.onNote((e) => {
     if (e.type !== 'on' || demo.running || pos.current >= notes.length) return; const want = notes[pos.current].written!;
     if (e.written === want) { pos.current = skip(pos.current + 1); misses.current = 0; setAt(pos.current); setMsg(''); if (pos.current >= notes.length) pass(); }
-    else if (pos.current === 0 || e.written !== notes[pos.current - 1]?.written || e.tongued) { misses.current++; const w = standardWay(want)!; if (misses.current > (help === 'all' ? 1 : 0)) setMsg(help === 'all' || misses.current > 2 ? `That was ${seen(e.written)}. This one is ${seen(want)}: ${fingeringName(w.fingering).toLowerCase()}, lane ${player.slots.indexOf(w.harmonic) + 1}.` : `That was ${seen(e.written)}. Try again.`); }
-  }); }, [card, help]);
+    else if (pos.current === 0 || e.written !== notes[pos.current - 1]?.written || e.tongued) { misses.current++; const w = standardWay(want)!; if (misses.current > (help === 'all' ? 1 : 0)) setMsg(help === 'all' || misses.current > 2 ? `That was ${seen(e.written)}. This one is ${seen(want)}: ${labels ? keysFor(w) : `${fingeringName(w.fingering).toLowerCase()}, lane ${player.slots.indexOf(w.harmonic) + 1}`}.` : `That was ${seen(e.written)}. Try again.`); }
+  }); }, [card, help, labels]);
   const cur = playing >= 0 ? playing : at; const show = help === 'all' || misses.current > 2;
   return <><Brief title={card.title} text={msg || (ok ? 'You played it. Go on, or do it again.' : card.text)} good={ok}><Staff notes={notes} sig={card.sig} meter={card.meter} current={cur} done={playing >= 0 ? 0 : at} height={112} />
     <div className="row"><button className="btn" onClick={() => (demo.running ? demo.stop() : demo.play(notes, card.bpm ?? 92, setPlaying).then(() => setPlaying(-1)))}><Icon name={playing >= 0 ? 'stop' : 'play'} />{playing >= 0 ? 'Stop' : 'Hear it'}</button><button className="btn quiet" aria-pressed={help === 'all'} onClick={() => setHelp(help === 'all' ? 'read' : 'all')}>Fingerings</button><button className="btn quiet" onClick={restart} aria-label="Start over"><Icon name="undo" /></button></div></Brief>
