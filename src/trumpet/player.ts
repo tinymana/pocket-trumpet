@@ -52,7 +52,7 @@ export class Player {
 
   setValve(i: 0 | 1 | 2, down: boolean, depth = 1) {
     const v = down ? (this.halfValve ? 0.5 : depth) : 0; if (this.valves[i] === v) return;
-    const was = this.valves[i]; this.valves[i] = v; if ((was >= 0.5) !== (v >= 0.5) || v === 0.5) engine.post({ t: 'valve', down });
+    const was = this.valves[i]; this.valves[i] = v; if (settings.get().buttonSounds && ((was >= 0.5) !== (v >= 0.5) || v === 0.5)) engine.post({ t: 'valve', down });
     feel(down ? 'press' : 'lift'); this.send(); this.settleNote(false);
   }
 

@@ -27,5 +27,5 @@ export function feel(f: Feel) {
   if (n) { void n.impact({ style: STYLE[f] }).catch(() => {}); return; }
   if (canVibrate) navigator.vibrate(Math.max(3, Math.round(MS[f] * (0.6 + 0.8 * s.feel))));
   // Phones with a motor still get a trace of the knock, so the press is heard as well as felt.
-  engine.post({ t: 'thump', level: THUMP[f] * s.feel * (canVibrate ? 0.35 : 1) });
+  if (s.buttonSounds) engine.post({ t: 'thump', level: THUMP[f] * s.feel * (canVibrate ? 0.35 : 1) });
 }

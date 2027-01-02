@@ -30,7 +30,9 @@ export interface Settings {
   lock: { intermediate: number; professional: number }; assist: { intermediate: number; professional: number };
   autoVibrato: boolean; vibratoDepth: number; showLaneNotes: boolean;
   grip: Grip; slide: boolean; feel: number; wiggle: number;
-  lefty: boolean; showKeys: boolean; valveSize: number; valves: [ValveSpot, ValveSpot, ValveSpot]; padShare: number; haptics: boolean; tongueButton: boolean; expression: boolean;
+  lefty: boolean; showKeys: boolean; valveSize: number; valves: [ValveSpot, ValveSpot, ValveSpot]; padShare: number; haptics: boolean;
+  /** The click of the valves and the knock under the finger. Never touches the trumpet's own sound. */
+  buttonSounds: boolean; tongueButton: boolean; expression: boolean;
   source: BreathSource; sensitivity: number; swapAxes: boolean; micFloor: number; micPeak: number; tilt: TiltUse; tiltAmount: number;
   tone: Tone; fx: FxSettings; presets: Preset[]; preset: string | null; master: number;
   jam: JamSettings; done: Record<string, number>; best: Record<string, number>; seenPlay: boolean; clickLevel: number;
@@ -43,7 +45,7 @@ export const DEFAULTS: Settings = {
   mode: 'beginner', instrument: 'classic', view: 'written', a4: 440, register: 'standard', pedals: false, seventh: false,
   lock: { intermediate: 0.86, professional: 0.55 }, assist: { intermediate: 0.9, professional: 0.45 }, autoVibrato: false, vibratoDepth: 0.4, showLaneNotes: true,
   grip: 'horn', slide: true, feel: 0.6, wiggle: 0.45,
-  lefty: false, showKeys: true, valveSize: 1, valves: SPOTS, padShare: 0.46, haptics: true, tongueButton: true, expression: true,
+  lefty: false, showKeys: true, valveSize: 1, valves: SPOTS, padShare: 0.46, haptics: true, buttonSounds: true, tongueButton: true, expression: true,
   source: 'pad', sensitivity: 0.5, swapAxes: false, micFloor: 0.02, micPeak: 0.3, tilt: 'off', tiltAmount: 0.5,
   tone: { ...DEFAULT_TONE }, fx: DEFAULT_FX, presets: [], preset: 'studio', master: 0.9,
   jam: { styleId: 'swing', progressionId: 'jazzblues', chart: '', key: 10, minor: false, bpm: 140, meter: '4/4', swing: 66, energy: 0.55, complexity: 0.5, difficulty: 1, choruses: 0, countIn: 1, keys: 'grand', bass: 'upright', kit: 'sticks', listen: true, click: false, guide: true, level: { piano: 0.8, bass: 0.85, drums: 0.8 }, mute: { piano: false, bass: false, drums: false }, solo: { piano: false, bass: false, drums: false }, bandLevel: 0.86 },
